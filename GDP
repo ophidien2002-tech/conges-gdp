@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Congés — Base 38h (7h36 + 6h)</title>
+  <style>
+    :root{
+      --bg:#0b0f17; --text:#e8eefc; --muted:#9fb0d0;
+      --border:rgba(255,255,255,.10); --shadow:0 10px 30px rgba(0,0,0,.35);
+      --r:18px;
+      --va:#7aa2ff; --ex:#c084fc; --danger:#ff6b6b; --ok:#63e6be;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; padding:16px; min-height:100vh;
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      background:radial-gradient(900px 520px at 15% 0%, #16203a 0%, var(--bg) 56%);
+      color:var(--text);
+    }
+    .wrap{max-width:920px;margin:0 auto;display:grid;gap:12px}
+    header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+    h1{font-size:18px;margin:0}
+    .chip{font-size:12px;color:var(--muted);border:1px solid var(--border);padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.04)}
+    .card{
+      background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.03));
+      border:1px solid var(--border); border-radius:var(--r);
+      box-shadow:var(--shadow); padding:14px;
+    }
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+    .col{flex:1;min-width:160px}
+    label{display:block;font-size:11px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:1px}
+    input, select, button{
+      width:100%; border-radius:12px; border:1px solid var(--border);
+      background:rgba(0,0,0,.22); color:var(--text);
+      padding:12px; outline:none; font-size:14px;
+    }
+    input[disabled]{opacity:.85}
+    button{cursor:pointer;font-weight:900}
+    .btn{border:1px solid rgba(122,162,255,.45); background:rgba(122,162,255,.14)}
+    .btn-ok{border:1px solid rgba(99,230,190,.45); background:rgba(99,230,190,.12)}
+    .btn-danger{border:1px solid rgba(255,107,107,.55); background:rgba(255,107,107,.10); color:#ffd6d6}
+    .btn-ghost{background:rgba(255,255,255,.04)}
+    .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+    .box{border:1px solid var(--border);border-radius:14px;background:rgba(0,0,0,.18);padding:12px}
+    .muted{color:var(--muted);font-size:12px}
+    .big{font-size:22px;font-weight:1000;margin-top:6px}
+    .mini{font-size:12px;color:var(--muted);line-height:1.3}
+    table{width:100%;border-collapse:collapse;border:1px solid var(--border);border-radius:14px;overflow:hidden}
+    th,td{padding:10px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:top}
+    th{color:var(--muted);background:rgba(255,255,255,.04);text-align:left}
+    tr:last-child td{border-bottom:none}
+    .right{text-align:right}
+    .tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--muted)}
+    .tagVA{border-color:rgba(122,162,255,.45); color:var(--va); background:rgba(122,162,255,.08)}
+    .tagEX{border-color:rgba(192,132,252,.45); color:var(--ex); background:rgba(192,132,252,.08)}
+    .hintLine{margin-top:8px; display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+
+    .calHead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+    .calBtn{width:auto; padding:10px 12px; border-radius:12px}
+    .calendarWrap{overflow:auto;border-radius:14px;border:1px solid var(--border)}
+    .calendar{width:100%; border-collapse:collapse; background:rgba(0,0,0,.12)}
+    .calendar th,.calendar td{border:1px solid rgba(255,255,255,.07); padding:10px; min-width:44px; text-align:center}
+    .calendar th{color:var(--muted); background:rgba(255,255,255,.04); font-weight:900}
+    .dayCell{position:relative}
+    .dayNum{font-weight:900}
+    .mark{
+      position:absolute; inset:auto 6px 6px 6px;
+      font-size:11px; padding:4px 6px; border-radius:999px;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+      border:1px solid rgba(255,255,255,.18);
+      background:rgba(255,255,255,.06);
+      color:var(--muted);
+    }
+    .markVA{border-color:rgba(122,162,255,.45); background:rgba(122,162,255,.10); color:var(--va)}
+    .markEX{border-color:rgba(192,132,252,.45); background:rgba(192,132,252,.10); color:var(--ex)}
+    .empty{background:rgba(255,255,255,.02); color:transparent}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🗓️ Congés — Base 38h/semaine</h1>
+    <div class="chip">Base FIXE : Lun→Jeu 7h36 • Ven 6h00 • Total 38h</div>
+  </header>
+
+  <section class="card">
+    <div class="row">
+      <div class="col">
+        <label>Nom</label>
+        <input id="empName" type="text" placeholder="Ex: Franck">
+      </div>
+      <div class="col">
+        <label>Service</label>
+        <input id="empService" type="text" placeholder="Ex: Prévention GDP">
+      </div>
+      <div class="col">
+        <label>Base de calcul</label>
+        <input type="text" value="38h/sem • 4 jours à 7h36 + vendredi 6h00 • (conversion jour = 7h36)" disabled>
+        <div class="mini">Tous les calculs sont verrouillés sur cette base.</div>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:10px">
+      <div class="col">
+        <label>Total annuel VA (heures)</label>
+        <input id="totalVA" type="number" step="0.01" placeholder="ex: 212.44">
+      </div>
+      <div class="col">
+        <label>Total annuel Extra (heures)</label>
+        <input id="totalEX" type="number" step="0.01" placeholder="ex: 129.12">
+      </div>
+      <div class="col" style="min-width:170px">
+        <label>&nbsp;</label>
+        <button class="btn" id="saveTotals">Enregistrer</button>
+      </div>
+      <div class="col" style="min-width:170px">
+        <label>&nbsp;</label>
+        <button class="btn-danger" id="resetAll">Réinitialiser</button>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:10px">
+      <div class="col" style="min-width:260px">
+        <label>Export Chef-friendly</label>
+        <button class="btn-ok" id="exportReadable">Télécharger le récap .txt</button>
+      </div>
+      <div class="col" style="min-width:260px">
+        <label>&nbsp;</label>
+        <button class="btn-ok" id="exportWord">Télécharger le récap Word (.doc)</button>
+      </div>
+      <div class="col">
+        <div class="mini" id="exportHint" style="margin-top:18px">
+          TXT + Word : lisible / partageable (mail, WhatsApp, Drive…).
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="kpis">
+      <div class="box">
+        <div class="muted">Restant VA</div>
+        <div class="big" id="kpiVA">—</div>
+        <div class="mini" id="kpiVAj">—</div>
+      </div>
+      <div class="box">
+        <div class="muted">Restant Extra</div>
+        <div class="big" id="kpiEX">—</div>
+        <div class="mini" id="kpiEXj">—</div>
+      </div>
+      <div class="box">
+        <div class="muted">Restant Total</div>
+        <div class="big" id="kpiTotal">—</div>
+        <div class="mini" id="kpiTotalj">—</div>
+      </div>
+    </div>
+    <div class="muted" style="margin-top:8px" id="kpiUsed">—</div>
+  </section>
+
+  <section class="card">
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <h2 style="margin:0;font-size:16px">Ajouter un congé</h2>
+      <span class="tag">Date + Type + Durée</span>
+    </div>
+
+    <div class="row" style="margin-top:10px">
+      <div class="col">
+        <label>Date</label>
+        <input id="date" type="date">
+      </div>
+      <div class="col">
+        <label>Type</label>
+        <select id="type">
+          <option value="VA">VA</option>
+          <option value="EXTRA">Extra</option>
+        </select>
+      </div>
+      <div class="col">
+        <label>Durée (heures)</label>
+        <input id="hours" type="number" step="0.01" placeholder="Auto: 7h36 (L-J) ou 6h00 (ven)">
+        <div class="hintLine">
+          <button class="btn-ghost calBtn" id="btnAuto" title="Remplit selon la date (7h36 ou 6h00)">Auto</button>
+          <button class="btn-ghost calBtn" id="btnDay" title="Jour complet (7h36 ou 6h00)">Jour</button>
+          <button class="btn-ghost calBtn" id="btnHalf" title="Demi-jour (3h48 ou 3h00)">½ jour</button>
+          <span class="mini" id="suggest">—</span>
+        </div>
+      </div>
+      <div class="col" style="min-width:170px">
+        <label>&nbsp;</label>
+        <button class="btn-ok" id="add">Ajouter</button>
+      </div>
+    </div>
+
+    <div class="muted" style="margin-top:8px;line-height:1.35">
+      Base FIXE : <b>Lun→Jeu = 7h36</b> • <b>Vendredi = 6h00</b> • <b>Conversion jour = 7h36</b>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="calHead">
+      <h2 style="margin:0;font-size:16px">Calendrier mensuel</h2>
+      <div class="row" style="gap:8px; align-items:center">
+        <button class="btn-ghost calBtn" id="prev">◀</button>
+        <div class="chip" id="monthLabel">—</div>
+        <button class="btn-ghost calBtn" id="next">▶</button>
+      </div>
+    </div>
+
+    <div class="calendarWrap" style="margin-top:10px">
+      <table class="calendar">
+        <thead>
+          <tr><th>Lun</th><th>Mar</th><th>Mer</th><th>Jeu</th><th>Ven</th><th>Sam</th><th>Dim</th></tr>
+        </thead>
+        <tbody id="calBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <h2 style="margin:0;font-size:16px">Historique</h2>
+    </div>
+
+    <div style="margin-top:10px;overflow:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Type</th>
+            <th class="right">Heures</th>
+            <th class="right">Équiv. jours</th>
+            <th class="right">Action</th>
+          </tr>
+        </thead>
+        <tbody id="list">
+          <tr><td colspan="5" class="muted">Aucune entrée.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+  // ====== BASE VERROUILLÉE ======
+  const WEEK_HOURS = 38;
+  const H_MON_THU = 7 + 36/60; // 7h36
+  const H_FRI = 6;            // 6h00
+  const DAY_EQUIV = H_MON_THU; // conversion "1 jour" = 7h36
+
+  const KEY = "conges_base38_fixed_v3_1_hhmm_word";
+  const $ = (id)=>document.getElementById(id);
+  const pad = n => String(n).padStart(2,"0");
+  const today = new Date();
+  const todayISO = today.toISOString().slice(0,10);
+
+  function isoToDate(iso){
+    const [y,m,d] = iso.split("-").map(Number);
+    return new Date(y,(m||1)-1,d||1);
+  }
+
+  function weekdayHours(iso){
+    const d = isoToDate(iso);
+    const dow = d.getDay();
+    if(dow === 5) return H_FRI;
+    if(dow === 0 || dow === 6) return H_MON_THU; // week-end : valeur standard (modifiable manuellement)
+    return H_MON_THU;
+  }
+
+  function round2(x){ return Math.round((Number(x)||0) * 100) / 100; }
+
+  function hoursToHHMM(hours){
+    const totalMinutes = Math.round((Number(hours)||0) * 60);
+    const h = Math.floor(totalMinutes / 60);
+    const m = totalMinutes % 60;
+    return `${h}h${String(m).padStart(2,"0")}`;
+  }
+
+  function hoursToDaysAndRest(hours){
+    const totalMinutes = Math.round((Number(hours)||0) * 60);
+    const dayMinutes = Math.round(DAY_EQUIV * 60); // 456 minutes
+    const days = Math.floor(totalMinutes / dayMinutes);
+    const rest = totalMinutes - (days * dayMinutes);
+    const restHHMM = hoursToHHMM(rest / 60);
+    return { days, restHHMM };
+  }
+
+  function equivLabel(hours){
+    const r = hoursToDaysAndRest(hours);
+    return `${r.days}j + ${r.restHHMM}`;
+  }
+
+  function load(){
+    const raw = localStorage.getItem(KEY);
+    if(!raw){
+      return {
+        employee: { name: "Franck", service: "Prévention GDP" },
+        totalVA: 212.44,
+        totalEX: 129.12, // ✅ bien 129,12
+        entries: [],
+        calY: today.getFullYear(),
+        calM: today.getMonth()
+      };
+    }
+    try{
+      const s = JSON.parse(raw);
+      return {
+        employee: {
+          name: (s.employee && typeof s.employee.name === "string") ? s.employee.name : "Franck",
+          service: (s.employee && typeof s.employee.service === "string") ? s.employee.service : "Prévention GDP"
+        },
+        totalVA: Number(s.totalVA) || 0,
+        totalEX: Number(s.totalEX) || 0,
+        entries: Array.isArray(s.entries) ? s.entries : [],
+        calY: Number.isFinite(s.calY) ? s.calY : today.getFullYear(),
+        calM: Number.isFinite(s.calM) ? s.calM : today.getMonth()
+      };
+    }catch{
+      return {
+        employee: { name: "Franck", service: "Prévention GDP" },
+        totalVA: 212.44,
+        totalEX: 129.12,
+        entries: [],
+        calY: today.getFullYear(), calM: today.getMonth()
+      };
+    }
+  }
+
+  let state = load();
+  function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+
+  // ✅ CORRIGÉ : on calcule VA et Extra séparément, proprement
+  function totalsUsed(){
+    let usedVA = 0, usedEX = 0;
+    for(const e of state.entries){
+      const h = Number(e.hours) || 0;
+      if(e.type === "EXTRA") usedEX += h;
+      else usedVA += h;
+    }
+    return { usedVA, usedEX, usedTotal: usedVA + usedEX };
+  }
+
+  function monthName(y,m){
+    return new Date(y,m,1).toLocaleDateString("fr-BE",{month:"long",year:"numeric"});
+  }
+
+  function buildMarks(){
+    const map = new Map();
+    for(const e of state.entries){
+      const iso = e.date;
+      if(!iso) continue;
+      if(!map.has(iso)){
+        map.set(iso, { type:e.type, count:1, hoursTotal:Number(e.hours)||0 });
+      }else{
+        const v = map.get(iso);
+        v.count += 1;
+        v.hoursTotal += Number(e.hours)||0;
+        if(v.type !== e.type) v.type = "MIX";
+      }
+    }
+    return map;
+  }
+
+  function renderCalendar(){
+    const y = state.calY, m = state.calM;
+    $("monthLabel").textContent = monthName(y,m);
+    const marks = buildMarks();
+
+    const first = new Date(y,m,1);
+    const last = new Date(y,m+1,0);
+    const firstDow = (first.getDay() + 6) % 7; // Monday=0
+    const daysInMonth = last.getDate();
+
+    const cells = [];
+    for(let i=0;i<firstDow;i++) cells.push({empty:true});
+    for(let d=1; d<=daysInMonth; d++){
+      const iso = `${y}-${pad(m+1)}-${pad(d)}`;
+      const mark = marks.get(iso);
+      cells.push({ empty:false, day:d, iso, mark });
+    }
+    while(cells.length % 7 !== 0) cells.push({empty:true});
+
+    let html = "";
+    for(let i=0;i<cells.length;i+=7){
+      html += "<tr>";
+      for(let j=0;j<7;j++){
+        const c = cells[i+j];
+        if(c.empty){
+          html += `<td class="empty">·</td>`;
+        }else{
+          let markHtml = "";
+          if(c.mark){
+            const extra = c.mark.count > 1 ? ` +${c.mark.count-1}` : "";
+            const cls = c.mark.type === "EXTRA" ? "mark markEX"
+                      : c.mark.type === "VA" ? "mark markVA"
+                      : "mark";
+            const title = `${c.iso} • ${hoursToHHMM(c.mark.hoursTotal)} • Équiv: ${equivLabel(c.mark.hoursTotal)}`;
+            const label = c.mark.type === "EXTRA" ? "Extra" : c.mark.type === "VA" ? "VA" : "Mix";
+            markHtml = `<div class="${cls}" title="${title}">${label}${extra}</div>`;
+          }
+          html += `<td class="dayCell">
+            <div class="dayNum">${c.day}</div>
+            ${markHtml}
+          </td>`;
+        }
+      }
+      html += "</tr>";
+    }
+    $("calBody").innerHTML = html;
+  }
+
+  function updateSuggestion(){
+    const iso = $("date").value || todayISO;
+    const h = weekdayHours(iso);
+    const d = isoToDate(iso).getDay();
+    const dayName = ["Dim","Lun","Mar","Mer","Jeu","Ven","Sam"][d] || "—";
+    $("suggest").textContent = `Suggestion: ${dayName} → ${hoursToHHMM(h)} (½ = ${hoursToHHMM(h/2)})`;
+  }
+
+  function setAutoHours(mult=1){
+    const iso = $("date").value || todayISO;
+    const base = weekdayHours(iso);
+    $("hours").value = String(round2(base * mult));
+  }
+
+  function render(){
+    $("empName").value = state.employee?.name || "Franck";
+    $("empService").value = state.employee?.service || "Prévention GDP";
+    $("totalVA").value = state.totalVA;
+    $("totalEX").value = state.totalEX;
+    $("date").value = $("date").value || todayISO;
+
+    updateSuggestion();
+
+    const used = totalsUsed();
+    const remVA = (Number(state.totalVA)||0) - used.usedVA;
+    const remEX = (Number(state.totalEX)||0) - used.usedEX;
+    const remTotal = remVA + remEX;
+
+    $("kpiVA").textContent = hoursToHHMM(remVA);
+    $("kpiEX").textContent = hoursToHHMM(remEX);
+    $("kpiTotal").textContent = hoursToHHMM(remTotal);
+
+    $("kpiVAj").textContent = `Équiv. : ${equivLabel(remVA)}`;
+    $("kpiEXj").textContent = `Équiv. : ${equivLabel(remEX)}`;
+    $("kpiTotalj").textContent = `Équiv. : ${equivLabel(remTotal)}`;
+
+    $("kpiUsed").textContent =
+      `Base: ${WEEK_HOURS}h/sem • 1 jour = 7h36 • Pris: ${hoursToHHMM(used.usedTotal)} (Équiv: ${equivLabel(used.usedTotal)}) • Entrées: ${state.entries.length}`;
+
+    const list = $("list");
+    if(!state.entries.length){
+      list.innerHTML = `<tr><td colspan="5" class="muted">Aucune entrée.</td></tr>`;
+    }else{
+      const entries = [...state.entries].sort((a,b)=> (b.date||"").localeCompare(a.date||""));
+      list.innerHTML = entries.map(e=>{
+        const tagClass = e.type === "EXTRA" ? "tag tagEX" : "tag tagVA";
+        const h = Number(e.hours)||0;
+        return `
+          <tr>
+            <td>${e.date || "—"}</td>
+            <td><span class="${tagClass}">${e.type === "EXTRA" ? "Extra" : "VA"}</span></td>
+            <td class="right">${hoursToHHMM(h)}</td>
+            <td class="right">${equivLabel(h)}</td>
+            <td class="right"><button class="btn-danger" onclick="del('${e.id}')">Suppr</button></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    renderCalendar();
+    save();
+  }
+
+  // ===== Export TXT =====
+  function downloadTextFile(filename, text){
+    const blob = new Blob([text], {type:"text/plain;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function readableRecapText(){
+    const lines = [];
+    const now = new Date();
+    const used = totalsUsed();
+
+    const empName = (state.employee?.name || "Franck").trim();
+    const empService = (state.employee?.service || "Prévention GDP").trim();
+
+    const totalVA = Number(state.totalVA)||0;
+    const totalEX = Number(state.totalEX)||0;
+
+    const remVA = totalVA - used.usedVA;
+    const remEX = totalEX - used.usedEX;
+    const remTotal = remVA + remEX;
+
+    lines.push("RÉCAPITULATIF CONGÉS");
+    lines.push("============================================");
+    lines.push(`Nom : ${empName}`);
+    lines.push(`Service : ${empService}`);
+    lines.push(`Date d'export : ${now.toLocaleString("fr-BE")}`);
+    lines.push("");
+    lines.push("Base de calcul (verrouillée) :");
+    lines.push(" - Semaine : 38h00");
+    lines.push(" - Lundi → Jeudi : 7h36");
+    lines.push(" - Vendredi      : 6h00");
+    lines.push(" - Conversion : 1 jour = 7h36");
+    lines.push("");
+    lines.push("Totaux annuels :");
+    lines.push(` - VA    : ${hoursToHHMM(totalVA)} (Équiv: ${equivLabel(totalVA)})`);
+    lines.push(` - Extra : ${hoursToHHMM(totalEX)} (Équiv: ${equivLabel(totalEX)})`);
+    lines.push(` - Total : ${hoursToHHMM(totalVA + totalEX)} (Équiv: ${equivLabel(totalVA + totalEX)})`);
+    lines.push("");
+    lines.push("Congés déjà pris :");
+    lines.push(` - VA    : ${hoursToHHMM(used.usedVA)} (Équiv: ${equivLabel(used.usedVA)})`);
+    lines.push(` - Extra : ${hoursToHHMM(used.usedEX)} (Équiv: ${equivLabel(used.usedEX)})`);
+    lines.push(` - Total : ${hoursToHHMM(used.usedTotal)} (Équiv: ${equivLabel(used.usedTotal)})`);
+    lines.push("");
+    lines.push("Solde restant :");
+    lines.push(` - VA    : ${hoursToHHMM(remVA)} (Équiv: ${equivLabel(remVA)})`);
+    lines.push(` - Extra : ${hoursToHHMM(remEX)} (Équiv: ${equivLabel(remEX)})`);
+    lines.push(` - Total : ${hoursToHHMM(remTotal)} (Équiv: ${equivLabel(remTotal)})`);
+    lines.push("");
+    lines.push("Détails des congés posés (par mois) :");
+    lines.push("--------------------------------------------");
+
+    if(!state.entries.length){
+      lines.push("Aucun congé enregistré.");
+      lines.push("");
+      lines.push("Fin du récapitulatif.");
+      return lines.join("\n");
+    }
+
+    const entries = [...state.entries].sort((a,b)=> (a.date||"").localeCompare(b.date||""));
+    let currentYM = "";
+
+    for(const e of entries){
+      const date = e.date || "—";
+      const ym = date.slice(0,7);
+      if(ym && ym !== currentYM){
+        currentYM = ym;
+        lines.push("");
+        lines.push(`## ${currentYM} ##`);
+      }
+      const type = e.type === "EXTRA" ? "Extra" : "VA";
+      const h = Number(e.hours) || 0;
+      lines.push(`- ${date} | ${type} | ${hoursToHHMM(h)} | Équiv: ${equivLabel(h)}`);
+    }
+
+    lines.push("");
+    lines.push("Fin du récapitulatif.");
+    return lines.join("\n");
+  }
+
+  $("exportReadable").addEventListener("click", ()=>{
+    const safeName = (state.employee?.name || "Franck").replace(/[^\p{L}\p{N}_-]+/gu, "_");
+    const name = `conges_recap_${safeName}_${todayISO}.txt`;
+    downloadTextFile(name, readableRecapText());
+    $("exportHint").textContent = "Récap TXT téléchargé ✅ (lisible chef-friendly)";
+  });
+
+  // ===== Export Word (.doc) propre =====
+  function escapeHtml(s){
+    return String(s ?? "")
+      .replaceAll("&","&amp;")
+      .replaceAll("<","&lt;")
+      .replaceAll(">","&gt;")
+      .replaceAll('"',"&quot;")
+      .replaceAll("'","&#039;");
+  }
+
+  function downloadWordDoc(filename, htmlContent){
+    const blob = new Blob(['\ufeff' + htmlContent], { type: 'application/msword;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function buildWordHtml(){
+    const now = new Date();
+    const used = totalsUsed();
+
+    const empName = (state.employee?.name || "Franck").trim();
+    const empService = (state.employee?.service || "Prévention GDP").trim();
+
+    const totalVA = Number(state.totalVA)||0;
+    const totalEX = Number(state.totalEX)||0;
+
+    const remVA = totalVA - used.usedVA;
+    const remEX = totalEX - used.usedEX;
+    const remTotal = remVA + remEX;
+
+    const entries = [...state.entries].sort((a,b)=> (a.date||"").localeCompare(b.date||""));
+
+    const rows = entries.length
+      ? entries.map(e=>{
+          const date = escapeHtml(e.date || "—");
+          const type = e.type === "EXTRA" ? "Extra" : "VA";
+          const h = Number(e.hours)||0;
+          return `
+            <tr>
+              <td>${date}</td>
+              <td>${type}</td>
+              <td style="text-align:right">${escapeHtml(hoursToHHMM(h))}</td>
+              <td style="text-align:right">${escapeHtml(equivLabel(h))}</td>
+            </tr>`;
+        }).join("")
+      : `<tr><td colspan="4" style="text-align:center;color:#666;">Aucun congé enregistré</td></tr>`;
+
+    return `
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Récap congés</title>
+<style>
+  body{font-family:Calibri,Arial,sans-serif; font-size:11pt; color:#111; }
+  h1{font-size:18pt; margin:0 0 6px 0;}
+  h2{font-size:13pt; margin:18px 0 8px 0;}
+  .sub{color:#444; margin:0 0 14px 0; line-height:1.35;}
+  .box{border:1px solid #ddd; padding:10px; border-radius:8px; margin:10px 0;}
+  .kpi{width:100%; border-collapse:collapse; margin-top:6px;}
+  .kpi td{padding:6px 8px; border:1px solid #e6e6e6;}
+  .kpi .head{background:#f4f6fb; font-weight:bold;}
+  table.list{width:100%; border-collapse:collapse; margin-top:8px;}
+  table.list th, table.list td{border:1px solid #e6e6e6; padding:6px 8px;}
+  table.list th{background:#f4f6fb; text-align:left;}
+  .muted{color:#555;}
+</style>
+</head>
+<body>
+
+<h1>RÉCAPITULATIF CONGÉS</h1>
+<p class="sub">
+  <b>Nom :</b> ${escapeHtml(empName)} &nbsp; | &nbsp;
+  <b>Service :</b> ${escapeHtml(empService)}<br>
+  <b>Date d’export :</b> ${escapeHtml(now.toLocaleString("fr-BE"))}
+</p>
+
+<div class="box">
+  <b>Base de calcul (verrouillée)</b><br>
+  Semaine : <b>38h00</b><br>
+  Lundi → Jeudi : <b>7h36</b><br>
+  Vendredi : <b>6h00</b><br>
+  Conversion : <b>1 jour = 7h36</b>
+</div>
+
+<h2>Soldes</h2>
+<table class="kpi">
+  <tr class="head">
+    <td></td><td>Total annuel</td><td>Pris</td><td>Restant</td>
+  </tr>
+  <tr>
+    <td><b>VA</b></td>
+    <td>${escapeHtml(hoursToHHMM(totalVA))} <span class="muted">(${escapeHtml(equivLabel(totalVA))})</span></td>
+    <td>${escapeHtml(hoursToHHMM(used.usedVA))} <span class="muted">(${escapeHtml(equivLabel(used.usedVA))})</span></td>
+    <td><b>${escapeHtml(hoursToHHMM(remVA))}</b> <span class="muted">(${escapeHtml(equivLabel(remVA))})</span></td>
+  </tr>
+  <tr>
+    <td><b>Extra</b></td>
+    <td>${escapeHtml(hoursToHHMM(totalEX))} <span class="muted">(${escapeHtml(equivLabel(totalEX))})</span></td>
+    <td>${escapeHtml(hoursToHHMM(used.usedEX))} <span class="muted">(${escapeHtml(equivLabel(used.usedEX))})</span></td>
+    <td><b>${escapeHtml(hoursToHHMM(remEX))}</b> <span class="muted">(${escapeHtml(equivLabel(remEX))})</span></td>
+  </tr>
+  <tr>
+    <td><b>Total</b></td>
+    <td>${escapeHtml(hoursToHHMM(totalVA+totalEX))} <span class="muted">(${escapeHtml(equivLabel(totalVA+totalEX))})</span></td>
+    <td>${escapeHtml(hoursToHHMM(used.usedTotal))} <span class="muted">(${escapeHtml(equivLabel(used.usedTotal))})</span></td>
+    <td><b>${escapeHtml(hoursToHHMM(remTotal))}</b> <span class="muted">(${escapeHtml(equivLabel(remTotal))})</span></td>
+  </tr>
+</table>
+
+<h2>Détails des congés posés</h2>
+<table class="list">
+  <thead>
+    <tr>
+      <th style="width:22%">Date</th>
+      <th style="width:12%">Type</th>
+      <th style="width:18%; text-align:right">Durée</th>
+      <th style="width:48%; text-align:right">Équivalent jours</th>
+    </tr>
+  </thead>
+  <tbody>
+    ${rows}
+  </tbody>
+</table>
+
+</body>
+</html>`;
+  }
+
+  $("exportWord").addEventListener("click", ()=>{
+    const safeName = (state.employee?.name || "Franck").replace(/[^\p{L}\p{N}_-]+/gu, "_");
+    const filename = `conges_recap_${safeName}_${todayISO}.doc`;
+    downloadWordDoc(filename, buildWordHtml());
+    $("exportHint").textContent = "Récap Word téléchargé ✅ (format propre pour les chefs)";
+  });
+
+  // ===== UI events =====
+  $("saveTotals").addEventListener("click", ()=>{
+    const empName = $("empName").value.trim() || "Franck";
+    const empService = $("empService").value.trim() || "Prévention GDP";
+
+    const va = Number($("totalVA").value);
+    const ex = Number($("totalEX").value);
+
+    if(!Number.isFinite(va) || va < 0){ alert("Total VA invalide."); return; }
+    if(!Number.isFinite(ex) || ex < 0){ alert("Total Extra invalide."); return; }
+
+    state.employee = { name: empName, service: empService };
+    state.totalVA = va;
+    state.totalEX = ex;
+    render();
+  });
+
+  $("date").addEventListener("change", ()=>{
+    updateSuggestion();
+    if(!$("hours").value) setAutoHours(1);
+  });
+
+  $("btnAuto").addEventListener("click", ()=> setAutoHours(1));
+  $("btnDay").addEventListener("click", ()=> setAutoHours(1));
+  $("btnHalf").addEventListener("click", ()=> setAutoHours(0.5));
+
+  $("add").addEventListener("click", ()=>{
+    const date = $("date").value;
+    const type = $("type").value === "EXTRA" ? "EXTRA" : "VA";
+    let hours = Number($("hours").value);
+
+    if(!date){ alert("Choisis une date."); return; }
+    if(!Number.isFinite(hours) || hours <= 0){
+      setAutoHours(1);
+      hours = Number($("hours").value);
+      if(!Number.isFinite(hours) || hours <= 0){ alert("Durée (heures) invalide."); return; }
+    }
+
+    state.entries.push({
+      id: String(Date.now()) + "_" + Math.random().toString(16).slice(2),
+      date, type, hours
+    });
+
+    $("hours").value = "";
+    render();
+  });
+
+  window.del = (id)=>{
+    state.entries = state.entries.filter(e => e.id !== id);
+    render();
+  };
+
+  $("prev").addEventListener("click", ()=>{
+    state.calM -= 1;
+    if(state.calM < 0){ state.calM = 11; state.calY -= 1; }
+    renderCalendar(); save();
+  });
+
+  $("next").addEventListener("click", ()=>{
+    state.calM += 1;
+    if(state.calM > 11){ state.calM = 0; state.calY += 1; }
+    renderCalendar(); save();
+  });
+
+  $("resetAll").addEventListener("click", ()=>{
+    if(!confirm("Tout effacer (totaux + historique) ?")) return;
+    localStorage.removeItem(KEY);
+    state = {
+      employee: { name: "Franck", service: "Prévention GDP" },
+      totalVA: 212.44,
+      totalEX: 129.12, // ✅
+      entries: [],
+      calY: today.getFullYear(),
+      calM: today.getMonth()
+    };
+    $("hours").value = "";
+    $("date").value = todayISO;
+    render();
+  });
+
+  // init
+  $("date").value = todayISO;
+  render();
+</script>
+</body>
+</html>
